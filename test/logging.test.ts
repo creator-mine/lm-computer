@@ -31,6 +31,7 @@ describe("PluginLog", () => {
 
     log.setLevel("debug");
     log.debug("tool.start", { tool: "fs_write" });
+    await log.flush();
     expect(log.tail()).toHaveLength(2);
 
     const lines = (await readFile(file, "utf8")).trim().split("\n");
@@ -65,11 +66,12 @@ describe("PluginLog", () => {
     );
   });
 
-  it("filters by sequence and returns newest first", () => {
+  it("filters by sequence and returns newest first", async () => {
     const log = new PluginLog({ file });
     log.info("one");
     log.info("two");
     log.info("three");
+    await log.flush();
 
     expect(log.tail(2).map((entry) => entry.event)).toEqual(["three", "two"]);
     const first = log.tail(1)[0].seq;
