@@ -6,6 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { ComputerService } from "./service";
 import { ToolInputError } from "./service";
+import { isLogLevel } from "./logging";
 import { WorkspaceNotAllowedError } from "../config";
 import { VERSION } from "../version";
 
@@ -67,6 +68,9 @@ export class HttpApi {
       delete this.statuses[kind].error;
     }
     await Promise.all(entries.map(([, server]) => closeServer(server)));
+    this.service.log.info("listener.stop", {
+      listeners: entries.map(([kind]) => kind).join(","),
+    });
     this.service.events.add("http_stopped", {});
   }
 
@@ -120,6 +124,11 @@ export class HttpApi {
     this.servers.set(kind, server);
     status.listening = true;
     delete status.error;
+    this.service.log.info("listener.start", {
+      listener: kind,
+      host: status.host,
+      port: status.port,
+    });
     this.service.events.add("http_started", {
       listener: kind,
       host: status.host,
@@ -131,6 +140,12 @@ export class HttpApi {
     const status = this.statuses[kind];
     status.listening = false;
     status.error = message;
+    this.service.log.warn("listener.failed", {
+      listener: kind,
+      host: status.host,
+      port: status.port,
+      error: message,
+    });
     this.service.events.add("http_failed", {
       listener: kind,
       host: status.host,
@@ -146,6 +161,17 @@ export class HttpApi {
   ): Promise<void> {
     const url = new URL(req.url ?? "/", "http://localhost");
     this.setCors(req, res);
+    const started = Date.now();
+    res.once("finish", () => {
+      // Watching the log itself would flood it with one entry per poll.
+      if (url.pathname === "/api/logs" || url.pathname === "/api/health") return;
+      this.service.log.debug(kind === "mcp" ? "mcp.request" : "http.request", {
+        method: req.method ?? "GET",
+        path: url.pathname,
+        status: res.statusCode,
+        ms: Date.now() - started,
+      });
+    });
 
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -306,6 +332,13 @@ export class HttpApi {
           });
           return;
         }
+        if (patch.logLevel !== undefined && !isLogLevel(patch.logLevel)) {
+          this.sendJson(res, 400, {
+            ok: false,
+            error: "logLevel must be off, info or debug",
+          });
+          return;
+        }
         const updated = await this.service.updateConfig({
           workspace: typeof patch.workspace === "string" ? patch.workspace : undefined,
           shellEnabled:
@@ -322,6 +355,9 @@ export class HttpApi {
             typeof patch.zenityFallback === "boolean" ? patch.zenityFallback : undefined,
           autoAcceptMaxSec:
             typeof patch.autoAcceptMaxSec === "number" ? patch.autoAcceptMaxSec : undefined,
+          logLevel: isLogLevel(patch.logLevel) ? patch.logLevel : undefined,
+          logToConsole:
+            typeof patch.logToConsole === "boolean" ? patch.logToConsole : undefined,
         });
         this.sendJson(res, 200, { ok: true, config: updated });
         return;
@@ -369,6 +405,46 @@ export class HttpApi {
     if (method === "GET" && pathname === "/api/audit") {
       const limit = Number.parseInt(url.searchParams.get("limit") ?? "100", 10);
       this.sendJson(res, 200, { ok: true, entries: this.service.audit.tail(limit) });
+      return;
+    }
+
+    if (pathname === "/api/logs") {
+      if (method === "GET") {
+        const limit = Math.max(
+          1,
+          Math.min(1000, Number.parseInt(url.searchParams.get("limit") ?? "200", 10) || 200),
+        );
+        const since = Math.max(
+          0,
+          Number.parseInt(url.searchParams.get("since") ?? "0", 10) || 0,
+        );
+        this.sendJson(res, 200, {
+          ok: true,
+          level: this.service.log.level,
+          file: this.service.log.file,
+          entries: this.service.log.tail(limit, since),
+          next: this.service.log.lastSeq,
+        });
+        return;
+      }
+      if (method === "DELETE") {
+        await this.service.clearLogs();
+        this.sendJson(res, 200, { ok: true });
+        return;
+      }
+    }
+
+    if (method === "POST" && pathname === "/api/logs/level") {
+      const body = (await this.readJson(req)) as { level?: unknown };
+      if (!isLogLevel(body.level)) {
+        this.sendJson(res, 400, {
+          ok: false,
+          error: "level must be off, info or debug",
+        });
+        return;
+      }
+      await this.service.setLogLevel(body.level);
+      this.sendJson(res, 200, { ok: true, level: this.service.log.level });
       return;
     }
 

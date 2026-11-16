@@ -115,6 +115,42 @@ node dist/standalone.js
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
+## Логи
+
+У сервиса два независимых журнала:
+
+- `audit.jsonl` — что сделали инструменты, с маскировкой секретов;
+- `logs/lm-computer.jsonl` — отладочные метаданные: HTTP/MCP-запросы, старт и
+  завершение инструментов, подтверждения, тайминги, размеры.
+
+Настройки:
+
+| Ключ | По умолчанию | Значение |
+|---|---|---|
+| `logLevel` | `info` | `off`, `info`, `debug` |
+| `logToConsole` | `false` | дублировать записи в journal LM Studio |
+
+Меняются через `PUT /api/config` или на время теста:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"level":"debug"}' \
+  "http://127.0.0.1:1236/api/logs/level"
+```
+
+Для DEV-инстанса:
+
+```bash
+LM_COMPUTER_HOME=/tmp/lm-computer-dev \
+LM_COMPUTER_PORT=1246 LM_COMPUTER_MCP_PORT=1247 \
+LM_COMPUTER_LOG_LEVEL=debug LM_COMPUTER_LOG_CONSOLE=1 \
+npm run standalone
+```
+
+Аргументы инструментов, команды, содержимое файлов и токен в отладочный лог не
+пишутся. Файл ротируется после 5 МБ, хранится последние 1000 записей в памяти.
+
 ## CORS
 
 CORS выключен. Браузерный клиент заработает только если его Origin явно указан:

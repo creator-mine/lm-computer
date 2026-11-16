@@ -5,6 +5,7 @@ import {
   auditPath,
   defaultHomeDir,
   loadConfig,
+  logPath,
   publicConfig,
   resolveWorkspaceRealPath,
   saveConfig,
@@ -15,6 +16,7 @@ import { AuditLog, type AuditDecision } from "./audit";
 import { ApprovalManager, type ApprovalOutcome } from "./approvals";
 import { EventBus } from "./events";
 import { FileTools } from "./files";
+import { PluginLog, type LogLevel } from "./logging";
 import { PathGuard } from "./paths";
 import { runShell as executeShell, type ShellResult } from "./shell";
 import { createToolSpecs, type ToolRuntime } from "./tools";
@@ -48,6 +50,9 @@ export interface ServiceStatus {
   activeCommands: number;
   tokenFile: string;
   configFile: string;
+  logLevel: LogLevel;
+  logFile: string;
+  logEntries: number;
 }
 
 export class ToolInputError extends Error {
@@ -70,6 +75,7 @@ export class ComputerService implements ToolRuntime {
   readonly events: EventBus;
   readonly audit: AuditLog;
   readonly approvals: ApprovalManager;
+  readonly log: PluginLog;
   readonly specs: ToolSpec[];
   readonly startedAt = Date.now();
 
@@ -85,6 +91,11 @@ export class ComputerService implements ToolRuntime {
     this._files = new FileTools(guard);
     this.events = new EventBus();
     this.audit = new AuditLog(auditPath(homeDir));
+    this.log = new PluginLog({
+      file: logPath(homeDir),
+      level: config.logLevel,
+      console: config.logToConsole,
+    });
     this.approvals = new ApprovalManager({
       timeoutSec: config.approvalTimeoutSec,
       zenityFallback: config.zenityFallback,
@@ -108,7 +119,9 @@ export class ComputerService implements ToolRuntime {
     if (options.config?.workspace === undefined) {
       assertWorkspaceAllowed(guard.realRoot);
     }
-    return new ComputerService(homeDir, config, guard);
+    const service = new ComputerService(homeDir, config, guard);
+    await service.log.loadTail();
+    return service;
   }
 
   get config(): ComputerConfig {
@@ -157,6 +170,9 @@ export class ComputerService implements ToolRuntime {
       activeCommands: this.activeShells.size,
       tokenFile: this.publicConfig().tokenFile,
       configFile: this.publicConfig().configFile,
+      logLevel: this.log.level,
+      logFile: this.log.file,
+      logEntries: this.log.count,
     };
   }
 
@@ -173,12 +189,15 @@ export class ComputerService implements ToolRuntime {
   }
 
   setAutoAccept(seconds: number): number {
-    return this.approvals.setAutoAccept(seconds, this._config.autoAcceptMaxSec);
+    const until = this.approvals.setAutoAccept(seconds, this._config.autoAcceptMaxSec);
+    this.log.info("auto_accept", { seconds, until });
+    return until;
   }
 
   cancelAll(): void {
     this.approvals.cancelAll();
     for (const controller of [...this.activeShells]) controller.abort();
+    this.log.info("cancel.all", {});
     this.events.add("cancel_all", {});
   }
 
@@ -261,13 +280,33 @@ export class ComputerService implements ToolRuntime {
     if (patch.autoAcceptMaxSec !== undefined) {
       next.autoAcceptMaxSec = clamp(patch.autoAcceptMaxSec, 0, 30 * 60);
     }
+    if (patch.logLevel !== undefined) {
+      next.logLevel = patch.logLevel;
+      this.log.setLevel(next.logLevel);
+    }
+    if (patch.logToConsole !== undefined) {
+      next.logToConsole = patch.logToConsole;
+      this.log.setConsole(next.logToConsole);
+    }
     this._config = next;
     await saveConfig(this.homeDir, next);
+    const changed = Object.keys(patch).filter(
+      (key) => patch[key as keyof ComputerConfig] !== undefined,
+    );
+    this.log.info("config.change", { keys: changed.join(",") });
     this.events.add("config_changed", {
       workspace: next.workspace,
       shellEnabled: next.shellEnabled,
     });
     return this.publicConfig();
+  }
+
+  async setLogLevel(level: LogLevel): Promise<void> {
+    await this.updateConfig({ logLevel: level });
+  }
+
+  async clearLogs(): Promise<void> {
+    await this.log.clear();
   }
 
   async runShell(input: {
@@ -334,6 +373,12 @@ export class ComputerService implements ToolRuntime {
 
     const parsed = parseArgs(spec, rawArgs);
     const started = Date.now();
+    this.log.debug("tool.start", {
+      tool: spec.name,
+      origin: ctx.origin,
+      risk: spec.risk,
+      arg_keys: Object.keys(parsed).length,
+    });
     this.events.add("tool_started", {
       tool: spec.name,
       origin: ctx.origin,
@@ -347,6 +392,7 @@ export class ComputerService implements ToolRuntime {
         details: parsed,
       };
       ctx.status?.("Ожидает подтверждения в LM Chat…");
+      const approvalStarted = Date.now();
       const outcome: ApprovalOutcome = await this.approvals.request({
         tool: spec.name,
         risk: spec.risk,
@@ -354,6 +400,12 @@ export class ComputerService implements ToolRuntime {
         details: approval.details,
         origin: ctx.origin,
         signal: ctx.signal,
+      });
+      this.log.info("approval.decision", {
+        tool: spec.name,
+        decision: outcome.decision,
+        via: outcome.via,
+        ms: Date.now() - approvalStarted,
       });
       if (outcome.decision !== "allow") {
         const ms = Date.now() - started;
@@ -363,6 +415,14 @@ export class ComputerService implements ToolRuntime {
             : outcome.decision === "cancelled"
               ? "Действие отменено."
               : "Пользователь отклонил действие.";
+        this.log.info("tool.call", {
+          tool: spec.name,
+          origin: ctx.origin,
+          decision: "denied",
+          ok: false,
+          ms,
+          error_type: outcome.decision,
+        });
         await this.audit.append({
           tool: spec.name,
           origin: ctx.origin,
@@ -388,6 +448,14 @@ export class ComputerService implements ToolRuntime {
     try {
       const result = await spec.handler(parsed, ctx);
       const ms = Date.now() - started;
+      this.log.info("tool.call", {
+        tool: spec.name,
+        origin: ctx.origin,
+        decision,
+        ok: true,
+        ms,
+        result_len: result.text.length,
+      });
       await this.audit.append({
         tool: spec.name,
         origin: ctx.origin,
@@ -409,6 +477,15 @@ export class ComputerService implements ToolRuntime {
     } catch (error) {
       const ms = Date.now() - started;
       const message = errorMessage(error);
+      this.log.warn("tool.call", {
+        tool: spec.name,
+        origin: ctx.origin,
+        decision,
+        ok: false,
+        ms,
+        error_type: error instanceof Error ? error.name : typeof error,
+        error_len: message.length,
+      });
       await this.audit.append({
         tool: spec.name,
         origin: ctx.origin,

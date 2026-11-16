@@ -376,6 +376,9 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 - `GET /api/events?since=N&wait=20` — long-poll;
 - `GET /api/audit?limit=100`;
+- `GET /api/logs?limit=200&since=N` — метаданные отладочного лога;
+- `POST /api/logs/level` — `{"level":"debug"}` или `{"level":"off"}`;
+- `DELETE /api/logs` — очистить лог;
 - `POST /api/cancel` — отменить команду и все ожидающие подтверждения.
 
 `/api/health` и `/api/shutdown` также отвечают на MCP-порту, чтобы `stop.sh`
@@ -393,6 +396,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 | Опасные команды (`sudo`, `mkfs`, `dd`, `shutdown`, `rm -rf /`) | блокируются всегда |
 | Окружение `shell_run` | только безопасный allowlist (`PATH`, `HOME`, `LANG`, `TERM`, `TMPDIR`, …) |
 | Журнал | секреты в командах и аргументах маскируются, файл ротируется после 5 МБ |
+| Отладочный лог | только метаданные, без аргументов и содержимого файлов; ротация 5 МБ |
 | CORS | выключен; включается только списком в `LM_COMPUTER_CORS_ORIGINS` |
 
 Denylist — защита от случайных разрушительных команд, **не sandbox**. После

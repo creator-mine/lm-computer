@@ -193,6 +193,32 @@ systemctl --user restart lm-computer.service
 `install.sh` из текущей версии уже создаёт юнит без этих опций.
 
 
+## Подробный лог для теста
+
+По умолчанию пишутся только вызовы инструментов в `audit.jsonl`. Чтобы увидеть
+HTTP/MCP-запросы и тайминги:
+
+```bash
+TOKEN="$(cat ~/.config/lm-computer/token.txt)"
+curl -s -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"level":"debug"}' \
+  http://127.0.0.1:1236/api/logs/level
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:1236/api/logs?limit=50"
+```
+
+Файл: `~/.config/lm-computer/logs/lm-computer.jsonl`. Вернуть обычный режим —
+`{"level":"info"}`, выключить — `{"level":"off"}`. Очистить:
+
+```bash
+curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:1236/api/logs
+```
+
+В лог не попадают аргументы, команды, содержимое файлов и токен. Если нужно
+посмотреть сам обмен с MCP, запустите DEV-инстанс с
+`LM_COMPUTER_LOG_CONSOLE=1` на портах 1246/1247 и смотрите его вывод.
+
 ## Диагностика одним блоком
 
 ```bash

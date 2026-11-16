@@ -17,6 +17,8 @@ const envKeys = [
   "LM_COMPUTER_MCP_HOST",
   "LM_COMPUTER_MCP_PORT",
   "LM_COMPUTER_MCP_ENABLED",
+  "LM_COMPUTER_LOG_LEVEL",
+  "LM_COMPUTER_LOG_CONSOLE",
 ];
 
 let savedEnv: Record<string, string | undefined> = {};
@@ -89,6 +91,28 @@ describe("config ports", () => {  it("uses split REST and MCP defaults", async (
     expect(config.mcpHost).toBe("127.0.0.1");
     expect(config.apiEnabled).toBe(false);
     expect(config.mcpEnabled).toBe(true);
+  });
+
+  it("applies log settings from the environment without persisting them", async () => {
+    const config = await loadConfig(home, { workspace });
+    expect(config.logLevel).toBe("info");
+    expect(config.logToConsole).toBe(false);
+
+    process.env.LM_COMPUTER_LOG_LEVEL = "debug";
+    process.env.LM_COMPUTER_LOG_CONSOLE = "1";
+    const overridden = await loadConfig(home, { workspace });
+    expect(overridden.logLevel).toBe("debug");
+    expect(overridden.logToConsole).toBe(true);
+
+    const stored = JSON.parse(await readFile(configPath(home), "utf8")) as ComputerConfig;
+    expect(stored.logLevel).toBe("info");
+    expect(stored.logToConsole).toBe(false);
+  });
+
+  it("ignores an invalid log level", async () => {
+    process.env.LM_COMPUTER_LOG_LEVEL = "verbose";
+    const config = await loadConfig(home, { workspace });
+    expect(config.logLevel).toBe("info");
   });
 
   it("does not persist environment overrides to config.json", async () => {

@@ -133,6 +133,73 @@ describe("split listeners", () => {
     expect(res.status).toBe(400);
   });
 
+  it("requires the token for the plugin log", async () => {
+    const res = await fetch(apiUrl("/api/logs"));
+    expect(res.status).toBe(401);
+  });
+
+  it("toggles debug logging and records metadata only", async () => {
+    const toggle = await fetch(apiUrl("/api/logs/level"), {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ level: "debug" }),
+    });
+    expect(toggle.status).toBe(200);
+    expect(((await toggle.json()) as { level: string }).level).toBe("debug");
+
+    await service.executeTool(
+      "fs_write",
+      { path: "logs/a.txt", content: "secret body" },
+      { origin: "api" },
+    );
+    await fetch(apiUrl("/api/status"), { headers: auth });
+
+    const res = await fetch(apiUrl("/api/logs?limit=50"), { headers: auth });
+    const body = (await res.json()) as {
+      entries: Array<Record<string, unknown>>;
+      level: string;
+      file: string;
+    };
+    expect(body.level).toBe("debug");
+    expect(body.file).toContain("lm-computer.jsonl");
+    const events = body.entries.map((entry) => entry.event);
+    expect(events).toContain("tool.call");
+    expect(events).toContain("http.request");
+    const dump = JSON.stringify(body.entries);
+    expect(dump).not.toContain("secret body");
+    expect(dump).not.toContain(token);
+  });
+
+  it("rejects an invalid log level and clears the log", async () => {
+    const bad = await fetch(apiUrl("/api/logs/level"), {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ level: "trace" }),
+    });
+    expect(bad.status).toBe(400);
+
+    const clear = await fetch(apiUrl("/api/logs"), {
+      method: "DELETE",
+      headers: auth,
+    });
+    expect(clear.status).toBe(200);
+    const res = await fetch(apiUrl("/api/logs"), { headers: auth });
+    expect(((await res.json()) as { entries: unknown[] }).entries).toEqual([]);
+  });
+
+  it("shows the log settings in the status", async () => {
+    await fetch(apiUrl("/api/status"), { headers: auth });
+    const res = await fetch(apiUrl("/api/status"), { headers: auth });
+    const body = (await res.json()) as {
+      logLevel: string;
+      logFile: string;
+      logEntries: number;
+    };
+    expect(body.logLevel).toBe("debug");
+    expect(body.logFile).toContain("lm-computer.jsonl");
+    expect(body.logEntries).toBeGreaterThan(0);
+  });
+
   it("stops every listener through the MCP port", async () => {
     const res = await fetch(mcpUrl("/api/shutdown"), { method: "POST", headers: auth });
     expect(res.status).toBe(200);

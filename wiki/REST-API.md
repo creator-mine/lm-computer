@@ -26,6 +26,9 @@ Authorization: Bearer <токен из ~/.config/lm-computer/token.txt>
 | POST | `/api/cancel` | отменить команды и все ожидающие подтверждения |
 | GET | `/api/events?since=N&wait=20` | long-poll событий |
 | GET | `/api/audit?limit=100` | последние записи журнала |
+| GET | `/api/logs?limit=200&since=N` | метаданные отладочного лога |
+| POST | `/api/logs/level` | уровень лога: `{"level":"debug"}` |
+| DELETE | `/api/logs` | очистить лог |
 
 `/api/health` и `/api/shutdown` также отвечают на MCP-порту `1237`, чтобы
 `stop.sh` работал при выключенном REST.
@@ -53,7 +56,54 @@ curl -H "Authorization: Bearer $TOKEN" \
   "$API/auto-accept"
 
 curl -H "Authorization: Bearer $TOKEN" "$API/audit?limit=20"
+
+# Включить подробный лог на время теста
+curl -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"level":"debug"}' \
+  "$API/logs/level"
+curl -H "Authorization: Bearer $TOKEN" "$API/logs?limit=50"
 ```
+
+### Логи
+
+`GET /api/logs` возвращает последние записи из кольца в памяти (до 1000) в
+обратном порядке:
+
+```json
+{
+  "ok": true,
+  "level": "debug",
+  "file": "/home/user/.config/lm-computer/logs/lm-computer.jsonl",
+  "next": 42,
+  "entries": [
+    {
+      "seq": 42,
+      "ts": 1763300000000,
+      "level": "debug",
+      "event": "tool.call",
+      "tool": "fs_write",
+      "origin": "mcp",
+      "decision": "not-required",
+      "ok": true,
+      "ms": 14,
+      "result_len": 38
+    }
+  ]
+}
+```
+
+Записываются только метаданные: имена событий и инструментов, тайминги,
+количество и размер аргументов, длина результата, коды ответов. Аргументы,
+команды, содержимое файлов и токен в лог не попадают.
+
+Уровни:
+
+- `off` — ничего не писать;
+- `info` — жизненный цикл, вызовы инструментов, подтверждения;
+- `debug` — ещё HTTP/MCP-запросы и старт инструментов.
+
+Файл `logs/lm-computer.jsonl` ротируется после 5 МБ в `.jsonl.1`, права `0600`.
+`DELETE /api/logs` очищает и кольцо, и файл.
 
 Скачивание файла:
 
@@ -69,7 +119,7 @@ curl -H "Authorization: Bearer $TOKEN" -OJ "$API/file?path=report.pdf"
 {
   "ok": true,
   "name": "lm-computer",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "pid": 12345,
   "platform": "linux x64",
   "startedAt": 1763000000000,

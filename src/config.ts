@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
+import type { LogLevel } from "./core/logging";
 
 export interface ComputerConfig {
   /** Workspace the file tools are allowed to touch. */
@@ -28,6 +29,10 @@ export interface ComputerConfig {
   autoAcceptMaxSec: number;
   /** Show a zenity dialog when the app is not connected. */
   zenityFallback: boolean;
+  /** Metadata-only debug log: off, info or debug. */
+  logLevel: LogLevel;
+  /** Mirror log entries to the LM Studio journal / stdout. */
+  logToConsole: boolean;
 }
 
 export const HARD_AUTO_ACCEPT_MAX_SEC = 30 * 60;
@@ -47,6 +52,8 @@ export const DEFAULT_CONFIG: ComputerConfig = {
   maxOutputBytes: 64 * 1024,
   autoAcceptMaxSec: HARD_AUTO_ACCEPT_MAX_SEC,
   zenityFallback: true,
+  logLevel: "info",
+  logToConsole: false,
 };
 
 export function defaultHomeDir(): string {
@@ -163,6 +170,10 @@ export function auditPath(homeDir: string): string {
   return path.join(homeDir, "audit.jsonl");
 }
 
+export function logPath(homeDir: string): string {
+  return path.join(homeDir, "logs", "lm-computer.jsonl");
+}
+
 export function trashDir(homeDir: string): string {
   return path.join(homeDir, "trash");
 }
@@ -216,6 +227,12 @@ export function configEnvOverrides(): Partial<ComputerConfig> {
   if (mcpPort !== undefined) env.mcpPort = mcpPort;
   const mcpEnabled = envBool("LM_COMPUTER_MCP_ENABLED");
   if (mcpEnabled !== undefined) env.mcpEnabled = mcpEnabled;
+  const logLevel = envString("LM_COMPUTER_LOG_LEVEL")?.toLowerCase();
+  if (logLevel === "off" || logLevel === "info" || logLevel === "debug") {
+    env.logLevel = logLevel;
+  }
+  const logToConsole = envBool("LM_COMPUTER_LOG_CONSOLE");
+  if (logToConsole !== undefined) env.logToConsole = logToConsole;
   return env;
 }
 
@@ -240,6 +257,10 @@ function normalizeConfig(
     typeof raw.token === "string" && raw.token.trim().length > 0
       ? raw.token.trim()
       : base.token;
+  const logLevel: LogLevel =
+    raw.logLevel === "off" || raw.logLevel === "info" || raw.logLevel === "debug"
+      ? raw.logLevel
+      : base.logLevel;
   return {
     workspace,
     host,
@@ -274,6 +295,9 @@ function normalizeConfig(
     ),
     zenityFallback:
       typeof raw.zenityFallback === "boolean" ? raw.zenityFallback : base.zenityFallback,
+    logLevel,
+    logToConsole:
+      typeof raw.logToConsole === "boolean" ? raw.logToConsole : base.logToConsole,
   };
 }
 
@@ -359,8 +383,11 @@ export interface PublicConfig {
   maxOutputBytes: number;
   autoAcceptMaxSec: number;
   zenityFallback: boolean;
+  logLevel: LogLevel;
+  logToConsole: boolean;
   tokenFile: string;
   configFile: string;
+  logFile: string;
 }
 
 export function publicConfig(homeDir: string, config: ComputerConfig): PublicConfig {
@@ -378,7 +405,10 @@ export function publicConfig(homeDir: string, config: ComputerConfig): PublicCon
     maxOutputBytes: config.maxOutputBytes,
     autoAcceptMaxSec: config.autoAcceptMaxSec,
     zenityFallback: config.zenityFallback,
+    logLevel: config.logLevel,
+    logToConsole: config.logToConsole,
     tokenFile: tokenPath(homeDir),
     configFile: configPath(homeDir),
+    logFile: logPath(homeDir),
   };
 }
