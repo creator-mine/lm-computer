@@ -3,11 +3,11 @@
 Плагин для **LM Studio**, который даёт модели контролируемый доступ к
 компьютеру: файлы в отдельной рабочей папке, команды shell, открытие файлов и
 папок. Подтверждения показывает `zenity` на машине с LM Studio, а REST и MCP
-готовы для [LM Chat](https://github.com/Spe4naz/lm-chat/wiki) и opencode.
+готовы для [LM Chat](https://github.com/creator-mine/lm-chat/wiki) и opencode.
 
-- Репозиторий: <https://github.com/Spe4naz/lm-computer>
-- Клиент: <https://github.com/Spe4naz/lm-chat>
-- Полное описание: [README](https://github.com/Spe4naz/lm-computer#readme)
+- Репозиторий: <https://github.com/creator-mine/lm-computer>
+- Клиент: <https://github.com/creator-mine/lm-chat>
+- Полное описание: [README](https://github.com/creator-mine/lm-computer#readme)
 
 ## Как это устроено
 
@@ -40,7 +40,7 @@ HTTP специально вынесен из плагина в отдельны
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/Spe4naz/lm-computer.git
+git clone https://github.com/creator-mine/lm-computer.git
 cd lm-computer
 ./install.sh
 ```
@@ -59,16 +59,16 @@ ss -ltnp | grep -E '1236|1237'
 
 | Страница | О чём |
 |---|---|
-| [Installation](https://github.com/Spe4naz/lm-computer/wiki/Installation) | Требования, `install.sh`, ручная установка, проверка |
-| [Updating](https://github.com/Spe4naz/lm-computer/wiki/Updating) | **Как обновить плагин**, откат, обновление только сервиса |
-| [Configuration](https://github.com/Spe4naz/lm-computer/wiki/Configuration) | `config.json`, переменные окружения, workspace |
-| [Tools](https://github.com/Spe4naz/lm-computer/wiki/Tools) | Все инструменты модели, лимиты и подтверждения |
-| [REST-API](https://github.com/Spe4naz/lm-computer/wiki/REST-API) | Эндпоинты, примеры `curl`, коды ошибок |
-| [MCP](https://github.com/Spe4naz/lm-computer/wiki/MCP) | Подключение opencode, ограничения stateless-сервера |
-| [Approvals](https://github.com/Spe4naz/lm-computer/wiki/Approvals) | Как работают подтверждения, автопринятие, `zenity` |
-| [Security](https://github.com/Spe4naz/lm-computer/wiki/Security) | Модель безопасности, denylist, отчёты о журнале |
-| [Troubleshooting](https://github.com/Spe4naz/lm-computer/wiki/Troubleshooting) | Сервис не стартует, порт занят, 401, нет `zenity` |
-| [FAQ](https://github.com/Spe4naz/lm-computer/wiki/FAQ) | Короткие ответы на частые вопросы |
+| [Installation](https://github.com/creator-mine/lm-computer/wiki/Installation) | Требования, `install.sh`, ручная установка, проверка |
+| [Updating](https://github.com/creator-mine/lm-computer/wiki/Updating) | **Как обновить плагин**, откат, обновление только сервиса |
+| [Configuration](https://github.com/creator-mine/lm-computer/wiki/Configuration) | `config.json`, переменные окружения, workspace |
+| [Tools](https://github.com/creator-mine/lm-computer/wiki/Tools) | Все инструменты модели, лимиты и подтверждения |
+| [REST-API](https://github.com/creator-mine/lm-computer/wiki/REST-API) | Эндпоинты, примеры `curl`, коды ошибок |
+| [MCP](https://github.com/creator-mine/lm-computer/wiki/MCP) | Подключение opencode, ограничения stateless-сервера |
+| [Approvals](https://github.com/creator-mine/lm-computer/wiki/Approvals) | Как работают подтверждения, автопринятие, `zenity` |
+| [Security](https://github.com/creator-mine/lm-computer/wiki/Security) | Модель безопасности, denylist, отчёты о журнале |
+| [Troubleshooting](https://github.com/creator-mine/lm-computer/wiki/Troubleshooting) | Сервис не стартует, порт занят, 401, нет `zenity` |
+| [FAQ](https://github.com/creator-mine/lm-computer/wiki/FAQ) | Короткие ответы на частые вопросы |
 
 ## Совместимость
 
@@ -81,4 +81,4 @@ ss -ltnp | grep -E '1236|1237'
 `GET /api/status`.
 
 Страницы вики хранятся в репозитории в каталоге
-[`wiki/`](https://github.com/Spe4naz/lm-computer/tree/main/wiki).
+[`wiki/`](https://github.com/creator-mine/lm-computer/tree/main/wiki).

@@ -3,13 +3,13 @@
   "version": "0.1.6",
   "private": true,
   "description": "LM Studio plugin that gives the model controlled access to the host computer.",
-  "homepage": "https://github.com/Spe4naz/lm-computer",
+  "homepage": "https://github.com/creator-mine/lm-computer",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Spe4naz/lm-computer.git"
+    "url": "git+https://github.com/creator-mine/lm-computer.git"
   },
   "bugs": {
-    "url": "https://github.com/Spe4naz/lm-computer/issues"
+    "url": "https://github.com/creator-mine/lm-computer/issues"
   },
   "main": "dist/index.js",
   "scripts": {

@@ -10,7 +10,7 @@ git pull
 
 Затем полностью перезапустите LM Studio. Настройки, токен и рабочая папка
 сохраняются. Полная инструкция с проверкой и откатом:
-[Updating](https://github.com/Spe4naz/lm-computer/wiki/Updating).
+[Updating](https://github.com/creator-mine/lm-computer/wiki/Updating).
 
 ## Нужен ли LM Chat?
 
@@ -85,7 +85,7 @@ Windows можно вручную запустить `node dist/standalone.js` �
 12 инструментов: файлы внутри workspace, `system_info`, `open_path` и
 `shell_run`. Модель не получает доступ к сети, браузеру или системным
 настройкам напрямую, но `shell_run` может запустить любую разрешённую команду с
-правами пользователя. Полный список — [Tools](https://github.com/Spe4naz/lm-computer/wiki/Tools).
+правами пользователя. Полный список — [Tools](https://github.com/creator-mine/lm-computer/wiki/Tools).
 
 ## Куда удаляются файлы?
 
@@ -118,4 +118,4 @@ systemctl --user daemon-reload
 Относительно: файлы ограничены workspace, разрушительные команды блокируются,
 подтверждения обязательны, токен обязателен. Но `shell_run` после подтверждения
 работает с вашими правами, а denylist можно обойти. Подробности:
-[Security](https://github.com/Spe4naz/lm-computer/wiki/Security).
+[Security](https://github.com/creator-mine/lm-computer/wiki/Security).

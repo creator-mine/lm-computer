@@ -28,7 +28,7 @@
   слушает трафик. Не выходите с этими портами в интернет.
 
 Смена токена описана в
-[Configuration](https://github.com/Spe4naz/lm-computer/wiki/Configuration).
+[Configuration](https://github.com/creator-mine/lm-computer/wiki/Configuration).
 
 ## Сеть
 

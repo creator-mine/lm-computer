@@ -82,7 +82,7 @@ journalctl --user -u lm-computer.service -n 50 --no-pager
 ```
 
 Частые причины: занятый порт `1236`/`1237`, синтаксис в `config.json`, старый
-Node.js. Подробнее: [Troubleshooting](https://github.com/Spe4naz/lm-computer/wiki/Troubleshooting).
+Node.js. Подробнее: [Troubleshooting](https://github.com/creator-mine/lm-computer/wiki/Troubleshooting).
 
 **Плагин в LM Studio остался старым**
 

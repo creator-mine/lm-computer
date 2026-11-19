@@ -12,7 +12,7 @@
 ## Одна команда
 
 ```bash
-git clone https://github.com/Spe4naz/lm-computer.git
+git clone https://github.com/creator-mine/lm-computer.git
 cd lm-computer
 ./install.sh
 ```
@@ -46,7 +46,7 @@ node dist/standalone.js
 ```
 
 Для автозапуска сервиса без `install.sh` создайте юнит по образцу из
-[`install.sh`](https://github.com/Spe4naz/lm-computer/blob/main/install.sh) или
+[`install.sh`](https://github.com/creator-mine/lm-computer/blob/main/install.sh) или
 запустите `./install.sh` — он это сделает сам.
 
 ## После первого запуска

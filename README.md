@@ -1,6 +1,6 @@
 # LM Computer — плагин для LM Studio
 
-Клиент: [LM Chat](https://github.com/Spe4naz/lm-chat).
+Клиент: [LM Chat](https://github.com/creator-mine/lm-chat).
 
 Даёт модели контролируемый доступ к компьютеру, на котором запущен LM Studio:
 файлы в отдельной рабочей папке, команды shell, открытие файлов и папок.
@@ -10,23 +10,23 @@
 ## Документация
 
 Инструкции и ответы на частые вопросы — в
-[вики](https://github.com/Spe4naz/lm-computer/wiki):
+[вики](https://github.com/creator-mine/lm-computer/wiki):
 
-- [Установка](https://github.com/Spe4naz/lm-computer/wiki/Installation)
-- [Как обновить плагин](https://github.com/Spe4naz/lm-computer/wiki/Updating)
-- [Настройки](https://github.com/Spe4naz/lm-computer/wiki/Configuration)
-- [Инструменты модели](https://github.com/Spe4naz/lm-computer/wiki/Tools)
-- [REST API](https://github.com/Spe4naz/lm-computer/wiki/REST-API)
-- [MCP и opencode](https://github.com/Spe4naz/lm-computer/wiki/MCP)
-- [Подтверждения](https://github.com/Spe4naz/lm-computer/wiki/Approvals)
-- [Безопасность](https://github.com/Spe4naz/lm-computer/wiki/Security)
-- [Устранение неполадок](https://github.com/Spe4naz/lm-computer/wiki/Troubleshooting)
-- [Частые вопросы](https://github.com/Spe4naz/lm-computer/wiki/FAQ)
+- [Установка](https://github.com/creator-mine/lm-computer/wiki/Installation)
+- [Как обновить плагин](https://github.com/creator-mine/lm-computer/wiki/Updating)
+- [Настройки](https://github.com/creator-mine/lm-computer/wiki/Configuration)
+- [Инструменты модели](https://github.com/creator-mine/lm-computer/wiki/Tools)
+- [REST API](https://github.com/creator-mine/lm-computer/wiki/REST-API)
+- [MCP и opencode](https://github.com/creator-mine/lm-computer/wiki/MCP)
+- [Подтверждения](https://github.com/creator-mine/lm-computer/wiki/Approvals)
+- [Безопасность](https://github.com/creator-mine/lm-computer/wiki/Security)
+- [Устранение неполадок](https://github.com/creator-mine/lm-computer/wiki/Troubleshooting)
+- [Частые вопросы](https://github.com/creator-mine/lm-computer/wiki/FAQ)
 
 Исходники страниц лежат в каталоге [`wiki/`](wiki). Чтобы опубликовать правки:
 
 ```bash
-git clone https://github.com/Spe4naz/lm-computer.wiki.git /tmp/lm-computer-wiki
+git clone https://github.com/creator-mine/lm-computer.wiki.git /tmp/lm-computer-wiki
 cp wiki/*.md /tmp/lm-computer-wiki/
 git -C /tmp/lm-computer-wiki add -A
 git -C /tmp/lm-computer-wiki commit -m "Update wiki"
@@ -34,7 +34,7 @@ git -C /tmp/lm-computer-wiki push
 ```
 
 GitHub создаёт вики-репозиторий только после первой страницы, созданной в
-браузере: откройте `https://github.com/Spe4naz/lm-computer/wiki` и нажмите
+браузере: откройте `https://github.com/creator-mine/lm-computer/wiki` и нажмите
 «Create the first page», если клонирование отвечает «Repository not found».
 
 ## Как это устроено
@@ -96,7 +96,7 @@ HTTP специально вынесен из плагина в отдельны
 - Node.js в `PATH` — нужен для `lm-computer.service` и сборки.
 
 ```bash
-git clone https://github.com/Spe4naz/lm-computer.git
+git clone https://github.com/creator-mine/lm-computer.git
 cd lm-computer
 ./install.sh
 ```
