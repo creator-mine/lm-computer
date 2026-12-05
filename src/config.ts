@@ -33,6 +33,8 @@ export interface ComputerConfig {
   logLevel: LogLevel;
   /** Mirror log entries to the LM Studio journal / stdout. */
   logToConsole: boolean;
+  /** Client usernames allowed to use this server through the relay. */
+  relaySharing: string[];
 }
 
 export const HARD_AUTO_ACCEPT_MAX_SEC = 30 * 60;
@@ -54,6 +56,7 @@ export const DEFAULT_CONFIG: ComputerConfig = {
   zenityFallback: true,
   logLevel: "info",
   logToConsole: false,
+  relaySharing: [],
 };
 
 export function defaultHomeDir(): string {
@@ -236,6 +239,23 @@ export function configEnvOverrides(): Partial<ComputerConfig> {
   return env;
 }
 
+export function normalizeRelaySharing(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const name = item.trim();
+    if (name.length < 1 || name.length > 64) continue;
+    if (!/^[A-Za-z0-9_.-]+$/.test(name)) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
 function normalizeConfig(
   input: Partial<ComputerConfig> | Record<string, unknown>,
   base: ComputerConfig,
@@ -298,6 +318,7 @@ function normalizeConfig(
     logLevel,
     logToConsole:
       typeof raw.logToConsole === "boolean" ? raw.logToConsole : base.logToConsole,
+    relaySharing: normalizeRelaySharing(raw.relaySharing) ?? base.relaySharing,
   };
 }
 
@@ -385,6 +406,7 @@ export interface PublicConfig {
   zenityFallback: boolean;
   logLevel: LogLevel;
   logToConsole: boolean;
+  relaySharing: string[];
   tokenFile: string;
   configFile: string;
   logFile: string;
@@ -407,6 +429,7 @@ export function publicConfig(homeDir: string, config: ComputerConfig): PublicCon
     zenityFallback: config.zenityFallback,
     logLevel: config.logLevel,
     logToConsole: config.logToConsole,
+    relaySharing: config.relaySharing,
     tokenFile: tokenPath(homeDir),
     configFile: configPath(homeDir),
     logFile: logPath(homeDir),

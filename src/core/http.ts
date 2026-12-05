@@ -358,6 +358,9 @@ export class HttpApi {
           logLevel: isLogLevel(patch.logLevel) ? patch.logLevel : undefined,
           logToConsole:
             typeof patch.logToConsole === "boolean" ? patch.logToConsole : undefined,
+          relaySharing: Array.isArray(patch.relaySharing)
+            ? patch.relaySharing.filter((item): item is string => typeof item === "string")
+            : undefined,
         });
         this.sendJson(res, 200, { ok: true, config: updated });
         return;

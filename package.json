@@ -1,6 +1,6 @@
 {
   "name": "lm-computer-plugin",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "private": true,
   "description": "LM Studio plugin that gives the model controlled access to the host computer.",
   "homepage": "https://github.com/creator-mine/lm-computer",

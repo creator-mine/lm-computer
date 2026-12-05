@@ -288,6 +288,9 @@ export class ComputerService implements ToolRuntime {
       next.logToConsole = patch.logToConsole;
       this.log.setConsole(next.logToConsole);
     }
+    if (patch.relaySharing !== undefined) {
+      next.relaySharing = patch.relaySharing;
+    }
     this._config = next;
     await saveConfig(this.homeDir, next);
     const changed = Object.keys(patch).filter(
